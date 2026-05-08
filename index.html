@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本史：文治政治と経済発展テスト</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #1a1a2e;
+            background-image: radial-gradient(circle at 50% 50%, #16213e 0%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #e9ecef;
+        }
+
+        .gold-accent { color: #ffd700; }
+        .gold-border { border: 2px solid #ffd700; }
+        .gold-bg { background: linear-gradient(135deg, #ffd700 0%, #b8860b 100%); }
+        
+        .quiz-container {
+            background: rgba(22, 33, 62, 0.95);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.2);
+        }
+
+        .option-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: #16213e;
+            border: 1px solid #475569;
+        }
+
+        .option-btn:hover {
+            border-color: #ffd700;
+            background: #0f3460;
+            transform: translateY(-2px);
+        }
+
+        .correct { background: #065f46 !important; border-color: #10b981 !important; color: white; }
+        .wrong { background: #7f1d1d !important; border-color: #ef4444 !important; color: white; }
+
+        .shippori { font-family: 'Shippori Mincho', serif; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-2xl quiz-container p-6 md:p-10 rounded-3xl border border-slate-700 relative overflow-hidden">
+        
+        <!-- 背景の家紋風デザイン -->
+        <div class="absolute -top-20 -right-20 opacity-5 text-yellow-500">
+            <i class="fa-solid fa-burst text-[300px]"></i>
+        </div>
+        
+        <!-- スタート画面 -->
+        <div id="start-screen" class="text-center py-8">
+            <div class="mb-6 flex justify-center">
+                <div class="w-20 h-20 gold-bg rounded-full flex items-center justify-center text-white text-4xl shadow-lg">
+                    <i class="fa-solid fa-coins"></i>
+                </div>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold mb-6 shippori tracking-wider">
+                元禄経済と文治政治<br><span class="text-lg gold-accent">5代綱吉から豪商の台頭まで</span>
+            </h1>
+            <p class="text-slate-400 mb-10 leading-relaxed text-sm">
+                「文武忠孝」を掲げた徳川綱吉の政治と、三井・鴻池ら豪商が活躍した元禄時代の経済発展を完全攻略。全10問の難関に挑め！
+            </p>
+            <button onclick="quiz.start()" class="gold-bg text-slate-900 font-bold py-4 px-16 rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all shippori tracking-widest text-lg">
+                試練を開始
+            </button>
+        </div>
+
+        <!-- クイズ画面 -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <span class="text-xs uppercase tracking-widest text-slate-500">第 <span id="q-num">1</span> 問</span>
+                    <div class="text-xl font-bold gold-accent shippori" id="category">文治政治</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-slate-500 mb-1">達成度</div>
+                    <div class="w-32 bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div id="progress" class="bg-yellow-500 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/50 p-8 rounded-2xl mb-8 border-l-4 border-yellow-500 shadow-inner">
+                <h2 id="question-text" class="text-xl font-bold shippori leading-relaxed"></h2>
+            </div>
+            
+            <div id="options" class="grid grid-cols-1 gap-4 mb-8"></div>
+
+            <div id="feedback" class="hidden p-4 rounded-xl text-center font-bold text-lg transition-all"></div>
+        </div>
+
+        <!-- 結果画面 -->
+        <div id="result-screen" class="hidden text-center py-10">
+            <div id="result-medal" class="text-8xl mb-8 animate-bounce"></div>
+            <h2 class="text-3xl font-bold mb-2 shippori">試験結果発表</h2>
+            <div class="text-6xl font-bold mb-8 gold-accent" id="final-score">0 / 10</div>
+            <div id="rank-box" class="bg-slate-900/50 p-6 rounded-2xl mb-10 border border-slate-700">
+                <p id="rank-title" class="text-xl font-bold gold-accent mb-2 shippori"></p>
+                <p id="rank-comment" class="text-slate-400 text-sm leading-relaxed"></p>
+            </div>
+            <button onclick="location.reload()" class="bg-slate-700 hover:bg-slate-600 text-white py-3 px-12 rounded-full transition-all">
+                再挑戦する
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { c: "文治政治", q: "綱吉が改訂した武家諸法度（天和令）で、従来の「文武弓馬の道」に代わり掲げられたのは？", o: ["質実剛健", "尊皇攘夷", "文武忠孝", "五倫五常"], a: 2 },
+            { c: "文治政治", q: "綱吉が儒学振興のために上野忍岡から湯島に移設した、現在の聖堂の起源は？", o: ["明倫堂", "湯島聖堂", "弘道館", "閑谷学校"], a: 1 },
+            { c: "文治政治", q: "極端な殺生を禁じ、綱吉が「犬公方」と呼ばれる原因となった一連の法令は？", o: ["服忌令", "武家諸法度", "御定書百箇条", "生類憐みの令"], a: 3 },
+            { c: "文治政治", q: "綱吉が登用した側用人で、甲府藩主から老中格へと大出世した人物は？", o: ["堀田正俊", "柳沢吉保", "間部詮房", "田沼意次"], a: 1 },
+            { c: "経済の発展", q: "諸藩が大坂などに年貢米や特産物を運び込むために設けた拠点は？", o: ["会所", "蔵屋敷", "銭座", "見世棚"], a: 1 },
+            { c: "経済の発展", q: "蔵屋敷で蔵米の売却を担当した商人は「蔵元」、では代金の保管・送金を担当したのは？", o: ["札差", "問屋", "掛屋", "仲買"], a: 2 },
+            { c: "経済の発展", q: "江戸の浅草にあり、旗本・御家人の蔵米受取と現金化を仲介した商人は？", o: ["札差", "両替商", "口入屋", "蔵元"], a: 0 },
+            { c: "豪商の台頭", q: "伊勢松坂出身で、江戸に「越後屋呉服店」を開き成功した商人は？", o: ["鴻池善右衛門", "住友政友", "三井高利", "紀伊国屋文左衛門"], a: 2 },
+            { c: "流通と航路", q: "東廻り・西廻り航路を整備し、物流に革命を起こした商人は？", o: ["河村瑞賢", "淀屋辰五郎", "奈良屋茂左衛門", "工藤平助"], a: 0 },
+            { c: "貨幣制度", q: "綱吉の時代、財政難解消のために荻原重秀の献策で行われた政策は？", o: ["三貨の統一", "貨幣の改鋳", "専売制の導入", "株仲間の解散"], a: 1 }
+        ];
+
+        const audio = {
+            ctx: null,
+            init() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(freqs, type, dur, vol = 0.1) {
+                if(!this.ctx) this.init();
+                freqs.forEach((f, i) => {
+                    const o = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    o.type = type;
+                    o.frequency.setValueAtTime(f, this.ctx.currentTime + i * 0.1);
+                    g.gain.setValueAtTime(vol, this.ctx.currentTime + i * 0.1);
+                    g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + i * 0.1 + dur);
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.start(this.ctx.currentTime + i * 0.1);
+                    o.stop(this.ctx.currentTime + i * 0.1 + dur);
+                });
+            },
+            correct() { this.play([523.25, 659.25, 783.99], 'sine', 0.4); }, // C-E-G chord
+            wrong() { this.play([220, 196], 'sawtooth', 0.5, 0.05); } // A3-G3 slide
+        };
+
+        const quiz = {
+            index: 0,
+            score: 0,
+            locked: false,
+
+            start() {
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                this.render();
+            },
+
+            render() {
+                this.locked = false;
+                const data = quizData[this.index];
+                document.getElementById('q-num').innerText = this.index + 1;
+                document.getElementById('category').innerText = data.c;
+                document.getElementById('question-text').innerText = data.q;
+                document.getElementById('progress').style.width = `${(this.index / quizData.length) * 100}%`;
+                document.getElementById('feedback').classList.add('hidden');
+                
+                const opts = document.getElementById('options');
+                opts.innerHTML = '';
+                data.o.forEach((text, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full text-left p-5 rounded-2xl text-base flex items-center shadow-md";
+                    btn.innerHTML = `<span class="w-8 h-8 bg-slate-800 rounded-full flex items-center justify-center mr-4 text-xs gold-accent border border-slate-700">${i+1}</span> ${text}`;
+                    btn.onclick = () => this.check(i, btn);
+                    opts.appendChild(btn);
+                });
+            },
+
+            check(choice, btn) {
+                if (this.locked) return;
+                this.locked = true;
+
+                const correct = quizData[this.index].a;
+                const fb = document.getElementById('feedback');
+                fb.classList.remove('hidden');
+
+                if (choice === correct) {
+                    this.score++;
+                    audio.correct();
+                    btn.classList.add('correct');
+                    fb.className = "p-4 rounded-xl text-center font-bold text-lg text-emerald-400 bg-emerald-900/20";
+                    fb.innerHTML = '<i class="fa-solid fa-check-circle mr-2"></i> 正解です。文治の才あり！';
+                } else {
+                    audio.wrong();
+                    btn.classList.add('wrong');
+                    fb.className = "p-4 rounded-xl text-center font-bold text-lg text-rose-400 bg-rose-900/20";
+                    fb.innerHTML = `<i class="fa-solid fa-xmark-circle mr-2"></i> 不正解。正解は「${quizData[this.index].o[correct]}」です。`;
+                }
+
+                setTimeout(() => {
+                    this.index++;
+                    if (this.index < quizData.length) this.render();
+                    else this.finish();
+                }, 2000);
+            },
+
+            finish() {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${this.score} / 10`;
+                
+                const rankT = document.getElementById('rank-title');
+                const rankC = document.getElementById('rank-comment');
+                const medal = document.getElementById('result-medal');
+
+                if (this.score === 10) {
+                    medal.innerText = "🥇";
+                    rankT.innerText = "伝説の豪商級";
+                    rankC.innerText = "三井高利も驚く博識！元禄時代の政治・経済を完全に掌握しましたね。天下を動かす知恵者です。";
+                } else if (this.score >= 8) {
+                    medal.innerText = "🥈";
+                    rankT.innerText = "江戸の勘定奉行級";
+                    rankC.innerText = "非常に優秀です。蔵屋敷や航路の仕組みもよく理解できています。この調子で学問に励みましょう。";
+                } else if (this.score >= 5) {
+                    medal.innerText = "🥉";
+                    rankT.innerText = "蔵屋敷の役人級";
+                    rankC.innerText = "合格点ですが、札差と蔵元の違いや、綱吉の政策の詳細など、混同しやすい箇所をプリントで復習してみましょう。";
+                } else {
+                    medal.innerText = "📜";
+                    rankT.innerText = "修行中の丁稚級";
+                    rankC.innerText = "まずは用語の基本から。綱吉の「文治政治」と、経済用語（蔵屋敷・三貨）をもう一度読み直してみましょう。";
+                }
+            }
+        };
+    </script>
+</body>
+</html>
